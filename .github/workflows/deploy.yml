@@ -1,0 +1,47 @@
+name: Deploy Tables and Views to Snowflake
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Snowflake CLI
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --upgrade snowflake-cli-labs
+
+      - name: Deploy SQL Files (DB, Tables, Views)
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+          SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE }}
+          SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+        run: |
+          echo "Running Database and Schema script..."
+          snow sql -f 01_database.sql
+
+          echo "Running Tables script..."
+          snow sql -f 02_tables.sql
+
+          echo "Running Views script..."
+          snow sql -f 03_views.sql
+
+          echo "Running Grants script..."
+          snow sql -f 04_grants.sql
+
+          echo "✅ Deployment Completed!"
